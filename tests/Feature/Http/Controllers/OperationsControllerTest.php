@@ -39,6 +39,15 @@ class OperationsControllerTest extends TestCase
             ->assertDontSeeText('Menu & resep');
     }
 
+    public function test_zero_minimum_stock_is_not_reported_as_low_stock(): void
+    {
+        $response = $this->get(route('dashboard'));
+
+        $response->assertOk();
+        $this->assertSame(0, $response->viewData('lowStockMaterials'));
+        $this->assertSame(0, $response->viewData('recommendedMaterials')->count());
+    }
+
     public function test_perishable_stock_cannot_exceed_five_kg_through_stock_transactions(): void
     {
         $material = RawMaterial::where('code', 'KTL-001')->firstOrFail();
@@ -108,27 +117,44 @@ class OperationsControllerTest extends TestCase
         $this->assertDatabaseHas('raw_materials', ['id' => $material->id, 'stock' => 4]);
     }
 
-    public function test_planned_purchases_reserve_capacity_and_cannot_exceed_five_kg(): void
+    public function test_stock_limit_can_be_changed_and_is_used_by_stock_transactions(): void
     {
         $material = RawMaterial::where('code', 'KTL-003')->firstOrFail();
-        $material->update(['stock' => 3]);
+        $material->update(['stock' => 2]);
 
-        $this->post(route('shopping-list.store'), [
-            'raw_material_id' => $material->id,
-            'planned_date' => today()->toDateString(),
-            'quantity' => 2,
-        ])->assertRedirect(route('shopping-list.index'));
+        $this->get(route('raw-materials.edit', $material))
+            ->assertOk()
+            ->assertSeeText('Batas Stok Maksimal');
 
-        $this->from(route('shopping-list.index'))
-            ->post(route('shopping-list.store'), [
+        $this->put(route('raw-materials.update', $material), [
+            'category_id' => $material->category_id,
+            'name' => $material->name,
+            'code' => $material->code,
+            'stock' => 2,
+            'minimum_stock' => $material->minimum_stock,
+            'max_stock' => 8,
+            'unit' => $material->unit,
+            'price' => $material->price,
+        ])->assertRedirect(route('raw-materials.index'));
+
+        $this->assertDatabaseHas('raw_materials', [
+            'id' => $material->id,
+            'max_stock' => 8,
+        ]);
+
+        $this->from(route('stock-transactions.create'))
+            ->post(route('stock-transactions.store'), [
                 'raw_material_id' => $material->id,
-                'planned_date' => today()->toDateString(),
-                'quantity' => 1,
+                'type' => 'in',
+                'quantity' => 7,
+                'transaction_date' => today()->toDateString(),
+                'storage_location' => 'chiller',
+                'stored_at' => now()->format('Y-m-d\TH:i'),
             ])
-            ->assertRedirect(route('shopping-list.index'))
+            ->assertRedirect(route('stock-transactions.create'))
             ->assertSessionHasErrors('quantity');
 
-        $this->assertDatabaseCount('shopping_plans', 1);
+        $this->assertDatabaseHas('raw_materials', ['id' => $material->id, 'stock' => 2]);
     }
 
     public function test_beef_bones_are_hidden_without_deleting_the_material_record(): void
@@ -162,61 +188,6 @@ class OperationsControllerTest extends TestCase
         $this->assertDatabaseHas('raw_materials', ['id' => $material->id, 'stock' => 4]);
         $this->assertDatabaseHas('shopping_plans', ['id' => $plan->id, 'status' => 'planned']);
         $this->assertDatabaseCount('stock_transactions', 0);
-    }
-
-    public function test_shopping_plan_is_saved_within_three_month_window(): void
-    {
-        $this->travelTo(Carbon::parse('2026-10-28 09:00:00'));
-        Category::create(['name' => 'Bahan pokok']);
-        $material = RawMaterial::create([
-            'category_id' => 1,
-            'name' => 'Beras',
-            'code' => 'BB002',
-            'stock' => 12,
-            'minimum_stock' => 5,
-            'unit' => 'kg',
-            'price' => 15000,
-        ]);
-
-        $this->post(route('shopping-list.store'), [
-            'raw_material_id' => $material->id,
-            'planned_date' => '2027-01-28',
-            'quantity' => 10,
-            'notes' => 'Belanja bulanan',
-        ])->assertRedirect(route('shopping-list.index'));
-
-        $this->assertDatabaseHas('shopping_plans', [
-            'raw_material_id' => $material->id,
-            'quantity' => 10,
-            'status' => 'planned',
-        ]);
-        $this->assertSame('2027-01-28', ShoppingPlan::firstOrFail()->planned_date->toDateString());
-    }
-
-    public function test_shopping_plan_rejects_dates_beyond_three_months(): void
-    {
-        $this->travelTo(Carbon::parse('2026-10-28 09:00:00'));
-        Category::create(['name' => 'Bahan pokok']);
-        $material = RawMaterial::create([
-            'category_id' => 1,
-            'name' => 'Beras',
-            'code' => 'BB003',
-            'stock' => 12,
-            'minimum_stock' => 5,
-            'unit' => 'kg',
-            'price' => 15000,
-        ]);
-
-        $this->from(route('shopping-list.index'))
-            ->post(route('shopping-list.store'), [
-                'raw_material_id' => $material->id,
-                'planned_date' => '2027-01-29',
-                'quantity' => 10,
-            ])
-            ->assertRedirect(route('shopping-list.index'))
-            ->assertSessionHasErrors('planned_date');
-
-        $this->assertDatabaseCount('shopping_plans', 0);
     }
 
     public function test_receiving_a_shopping_plan_adds_stock_once_and_records_a_transaction(): void
@@ -472,27 +443,6 @@ class OperationsControllerTest extends TestCase
             'id' => $material->id,
             'stock' => 2,
         ]);
-    }
-
-    public function test_supplier_can_be_created_and_its_name_is_html_escaped(): void
-    {
-        $this->post(route('suppliers.store'), [
-            'name' => '<script>alert(1)</script>',
-            'category' => 'Sayuran',
-            'contact_name' => 'Bu Tani',
-            'phone' => '08123456789',
-            'delivery_schedule' => 'Senin-Sabtu',
-        ])->assertRedirect(route('suppliers.index'));
-
-        $this->assertDatabaseHas('suppliers', [
-            'name' => '<script>alert(1)</script>',
-            'is_active' => true,
-        ]);
-
-        $this->get(route('suppliers.index'))
-            ->assertOk()
-            ->assertSee('&lt;script&gt;alert(1)&lt;/script&gt;', false)
-            ->assertDontSee('<script>alert(1)</script>', false);
     }
 
     public function test_stock_out_is_rejected_without_changing_stock_when_quantity_exceeds_available(): void

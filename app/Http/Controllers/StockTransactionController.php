@@ -6,8 +6,8 @@ use App\Models\RawMaterial;
 use App\Models\ShelfLifeGuide;
 use App\Models\StockTransaction;
 use App\Models\StorageBatch;
+use App\Models\User;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
@@ -16,7 +16,8 @@ class StockTransactionController extends Controller
     public function index()
     {
         $transactions = StockTransaction::with(['rawMaterial', 'user'])
-            ->latest()
+            ->latest('transaction_date')
+            ->latest('id')
             ->paginate(15);
 
         return view('stock-transactions.index', compact('transactions'));
@@ -34,10 +35,10 @@ class StockTransactionController extends Controller
         $validated = $request->validate([
             'raw_material_id' => 'required|exists:raw_materials,id',
             'type' => 'required|in:in,out,adjustment',
-            'quantity' => 'required|integer|min:1',
+            'quantity' => 'required|integer|min:'.($request->input('type') === 'adjustment' ? 0 : 1),
             'price' => 'nullable|numeric|min:0',
             'notes' => 'nullable|string',
-            'transaction_date' => 'required|date',
+            'transaction_date' => 'required|date|before_or_equal:today',
             'storage_location' => 'nullable|in:room,chiller,freezer',
             'stored_at' => 'nullable|date|before_or_equal:now',
         ]);
@@ -104,7 +105,7 @@ class StockTransactionController extends Controller
 
             StockTransaction::create([
                 'raw_material_id' => $material->id,
-                'user_id' => Auth::id() ?? 1,
+                'user_id' => User::resolveOperatorId(),
                 'type' => $validated['type'],
                 'quantity' => $validated['quantity'],
                 'previous_stock' => $previousStock,
@@ -168,9 +169,8 @@ class StockTransactionController extends Controller
 
     public function edit(StockTransaction $stockTransaction)
     {
-        $materials = RawMaterial::active()->get();
-
-        return view('stock-transactions.edit', compact('stockTransaction', 'materials'));
+        return redirect()->route('stock-transactions.show', $stockTransaction)
+            ->with('success', 'Transaksi tidak dapat diubah untuk menjaga integritas stok');
     }
 
     public function update(Request $request, StockTransaction $stockTransaction)

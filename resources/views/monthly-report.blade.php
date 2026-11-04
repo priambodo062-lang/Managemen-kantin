@@ -31,7 +31,7 @@
                 <tbody>
                     @forelse($transactions as $transaction)
                         <tr>
-                            <td>{{ $transaction->transaction_date->format('d/m/Y') }}</td>
+                            <td>{{ $transaction->transaction_date->locale('id')->translatedFormat('d F Y') }}</td>
                             <td><strong>{{ $transaction->rawMaterial->name }}</strong></td>
                             <td><span class="status-badge {{ $transaction->type === 'in' ? 'status-safe' : ($transaction->type === 'out' ? 'status-low' : 'status-neutral') }}"><i class="fa-solid fa-circle"></i>{{ $transaction->type === 'in' ? 'Masuk' : ($transaction->type === 'out' ? 'Keluar' : 'Penyesuaian') }}</span></td>
                             <td>{{ $transaction->quantity }} {{ $transaction->rawMaterial->unit }}</td>

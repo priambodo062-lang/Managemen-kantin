@@ -8,9 +8,9 @@ use App\Models\ShoppingPlan;
 use App\Models\StockTransaction;
 use App\Models\StorageBatch;
 use App\Models\Supplier;
+use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
-use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
@@ -35,21 +35,6 @@ class OperationsController extends Controller
         ));
     }
 
-    public function storeSupplier(Request $request)
-    {
-        $validated = $request->validate([
-            'name' => 'required|string|max:255',
-            'category' => 'required|string|max:100',
-            'contact_name' => 'nullable|string|max:255',
-            'phone' => 'required|string|max:30',
-            'delivery_schedule' => 'nullable|string|max:255',
-        ]);
-
-        Supplier::create($validated);
-
-        return redirect()->route('suppliers.index')->with('success', 'Pemasok berhasil ditambahkan.');
-    }
-
     public function shoppingList()
     {
         $today = today();
@@ -59,50 +44,8 @@ class OperationsController extends Controller
             ->orderBy('planned_date')
             ->orderBy('status')
             ->get();
-        $materials = RawMaterial::active()->orderBy('name')->get();
-        $plannedQuantities = ShoppingPlan::query()
-            ->where('status', 'planned')
-            ->selectRaw('raw_material_id, SUM(quantity) as quantity')
-            ->groupBy('raw_material_id')
-            ->pluck('quantity', 'raw_material_id');
-        $materials->each(function (RawMaterial $material) use ($plannedQuantities) {
-            $material->planned_quantity = (int) ($plannedQuantities[$material->id] ?? 0);
-            $material->remaining_plan_capacity = $material->max_stock === null
-                ? null
-                : max(0, $material->max_stock - $material->stock - $material->planned_quantity);
-        });
 
-        return view('shopping-list.index', compact('plans', 'materials', 'today', 'deadline'));
-    }
-
-    public function storeShoppingPlan(Request $request)
-    {
-        $validated = $request->validate([
-            'raw_material_id' => 'required|exists:raw_materials,id',
-            'planned_date' => ['required', 'date', 'after_or_equal:today', 'before_or_equal:'.today()->addMonthsNoOverflow(3)->toDateString()],
-            'quantity' => 'required|integer|min:1',
-            'notes' => 'nullable|string|max:500',
-        ]);
-
-        DB::transaction(function () use ($validated) {
-            $material = RawMaterial::active()->lockForUpdate()->findOrFail($validated['raw_material_id']);
-            $plannedQuantity = ShoppingPlan::query()
-                ->where('raw_material_id', $material->id)
-                ->where('status', 'planned')
-                ->sum('quantity');
-
-            if ($material->max_stock !== null
-                && $material->stock + $plannedQuantity + $validated['quantity'] > $material->max_stock) {
-                $remaining = max(0, $material->max_stock - $material->stock - $plannedQuantity);
-                throw ValidationException::withMessages([
-                    'quantity' => "Jumlah rencana melebihi kapasitas stok. Maksimal yang bisa direncanakan: {$remaining} {$material->unit}.",
-                ]);
-            }
-
-            ShoppingPlan::create($validated);
-        });
-
-        return redirect()->route('shopping-list.index')->with('success', 'Bahan berhasil ditambahkan ke rencana belanja.');
+        return view('shopping-list.index', compact('plans', 'today', 'deadline'));
     }
 
     public function receiveShoppingPlan(Request $request, ShoppingPlan $shoppingPlan)
@@ -150,7 +93,7 @@ class OperationsController extends Controller
 
             StockTransaction::create([
                 'raw_material_id' => $material->id,
-                'user_id' => Auth::id() ?? 1,
+                'user_id' => User::resolveOperatorId(),
                 'type' => 'in',
                 'quantity' => $plan->quantity,
                 'previous_stock' => $previousStock,

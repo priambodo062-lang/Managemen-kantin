@@ -89,7 +89,7 @@
                         <tbody class="divide-y divide-gray-200">
                             @foreach($rawMaterial->stockTransactions as $transaction)
                                 <tr>
-                                    <td class="px-4 py-3 text-sm text-gray-900">{{ $transaction->transaction_date->format('d/m/Y') }}</td>
+                                    <td class="px-4 py-3 text-sm text-gray-900">{{ $transaction->transaction_date->locale('id')->translatedFormat('d F Y') }}</td>
                                     <td class="px-4 py-3">
                                         <span class="px-2 inline-flex text-xs leading-5 font-semibold rounded-full 
                                             {{ $transaction->type == 'in' ? 'bg-green-100 text-green-800' : ($transaction->type == 'out' ? 'bg-red-100 text-red-800' : 'bg-blue-100 text-blue-800') }}">

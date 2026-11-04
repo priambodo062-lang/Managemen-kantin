@@ -106,7 +106,7 @@
                         <div class="flex items-center justify-between border-b pb-2">
                             <div>
                                 <p class="text-sm font-medium text-gray-900">{{ $transaction->rawMaterial->name }}</p>
-                                <p class="text-xs text-gray-500">{{ $transaction->transaction_date->format('d/m/Y') }}</p>
+                                <p class="text-xs text-gray-500">{{ $transaction->transaction_date->locale('id')->translatedFormat('d F Y') }}</p>
                             </div>
                             <div class="text-right">
                                 <span class="px-2 inline-flex text-xs leading-5 font-semibold rounded-full 

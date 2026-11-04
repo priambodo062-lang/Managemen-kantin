@@ -47,7 +47,7 @@
                             <td><div class="material-name"><span><strong>{{ $row['material']->name }}</strong><small>{{ $row['guide']->category_name }}</small></span></div></td>
                             <td><strong>{{ $batch->remaining_quantity }} {{ $row['material']->unit }}</strong></td>
                             <td>{{ $location }}</td>
-                            <td>{{ $batch->stored_at->locale('id')->translatedFormat('d M Y, H:i') }}</td>
+                            <td>{{ $batch->stored_at->locale('id')->translatedFormat('d F Y, H:i') }}</td>
                             <td>{{ $status['age'] }}</td>
                             <td><span class="status-badge {{ $status['key'] === 'safe' ? 'status-safe' : (in_array($status['key'], ['attention', 'unknown'], true) ? 'status-low' : 'status-expired') }}"><i class="fa-solid fa-circle"></i>{{ $status['label'] }}</span></td>
                             <td>

@@ -2,9 +2,9 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
-use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 
@@ -63,12 +63,12 @@ class RawMaterial extends Model
 
     public function getIsLowStockAttribute()
     {
-        return $this->stock <= $this->minimum_stock;
+        return $this->minimum_stock > 0 && $this->stock <= $this->minimum_stock;
     }
 
     public function getNeedsReorderAttribute()
     {
-        return $this->stock < $this->minimum_stock;
+        return $this->minimum_stock > 0 && $this->stock < $this->minimum_stock;
     }
 
     public function scopeActive(Builder $query): Builder

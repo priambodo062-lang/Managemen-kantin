@@ -5,8 +5,7 @@
 
 @section('content')
 <div class="page-heading">
-    <div><h1>Pemasok</h1><p>Kelola mitra bahan baku dan rencanakan pengiriman tepat waktu.</p></div>
-    <a href="#form-pemasok" class="button button-primary"><i class="fa-solid fa-plus"></i> Tambah pemasok</a>
+    <div><h1>Pemasok</h1><p>Daftar mitra bahan baku dan jadwal pengirimannya.</p></div>
 </div>
 
 <section class="stat-grid supplier-stats">
@@ -32,24 +31,11 @@
                         <td><span class="status-badge {{ $supplier->is_active ? 'status-safe' : 'status-neutral' }}"><i class="fa-solid fa-circle"></i>{{ $supplier->is_active ? 'Aktif' : 'Nonaktif' }}</span></td>
                     </tr>
                 @empty
-                    <tr><td colspan="6" class="empty-state">Belum ada pemasok. Tambahkan pemasok untuk mulai menghubungkan bahan baku.</td></tr>
+                    <tr><td colspan="6" class="empty-state">Belum ada pemasok tercatat.</td></tr>
                 @endforelse
             </tbody>
         </table>
     </div>
     <div class="table-footer"><span>Menampilkan {{ $suppliers->count() }} dari {{ $suppliers->total() }} pemasok</span>{{ $suppliers->links() }}</div>
-</section>
-
-<section class="panel supplier-form-panel" id="form-pemasok">
-    <div class="panel-heading"><div><h2>Tambah pemasok</h2><p>Masukkan informasi mitra baru untuk dicatat di daftar pemasok.</p></div></div>
-    <form action="{{ route('suppliers.store') }}" method="POST" class="supplier-form">
-        @csrf
-        <div class="form-field"><label for="supplier-name">Nama pemasok</label><input id="supplier-name" name="name" value="{{ old('name') }}" required maxlength="255" placeholder="Contoh: Toko Sembako Makmur"></div>
-        <div class="form-field"><label for="supplier-category">Kategori bahan</label><input id="supplier-category" name="category" value="{{ old('category') }}" required maxlength="100" placeholder="Contoh: Bahan pokok"></div>
-        <div class="form-field"><label for="supplier-contact">Nama kontak</label><input id="supplier-contact" name="contact_name" value="{{ old('contact_name') }}" maxlength="255" placeholder="Nama yang bisa dihubungi"></div>
-        <div class="form-field"><label for="supplier-phone">Nomor telepon</label><input id="supplier-phone" name="phone" type="tel" value="{{ old('phone') }}" required maxlength="30" placeholder="08xx-xxxx-xxxx"></div>
-        <div class="form-field"><label for="supplier-schedule">Jadwal pengiriman</label><input id="supplier-schedule" name="delivery_schedule" value="{{ old('delivery_schedule') }}" maxlength="255" placeholder="Contoh: Senin–Sabtu, 06.00–08.00"></div>
-        <div class="form-field form-submit"><span class="field-note">Pemasok baru otomatis berstatus aktif.</span><button type="submit" class="button button-primary"><i class="fa-solid fa-floppy-disk"></i> Simpan pemasok</button></div>
-    </form>
 </section>
 @endsection

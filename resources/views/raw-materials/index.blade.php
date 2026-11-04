@@ -39,7 +39,7 @@
 </section>
 
 @if($lowStockMaterials > 0)
-    <div class="alert-strip"><i class="fa-solid fa-triangle-exclamation"></i><span><strong>{{ $lowStockMaterials }} bahan perlu perhatian.</strong> Cek jumlah stok sebelum membuat rencana belanja.</span><a href="{{ route('shopping-list.index') }}">Buka daftar belanja <i class="fa-solid fa-arrow-right"></i></a></div>
+    <div class="alert-strip"><i class="fa-solid fa-triangle-exclamation"></i><span><strong>{{ $lowStockMaterials }} bahan perlu perhatian.</strong> Cek jumlah stok sebelum membeli bahan berikutnya.</span><a href="{{ route('shopping-list.index') }}">Buka daftar belanja <i class="fa-solid fa-arrow-right"></i></a></div>
 @endif
 
 <div class="inventory-layout">
@@ -74,7 +74,7 @@
                             </td>
                             <td>{{ $material->category->name }}</td>
                             <td>
-                                <strong class="{{ $material->stock <= $material->minimum_stock ? 'text-amber' : 'text-dark' }}">{{ number_format($material->stock) }}</strong> {{ $material->unit }}
+                                <strong class="{{ $material->is_low_stock ? 'text-amber' : 'text-dark' }}">{{ number_format($material->stock) }}</strong> {{ $material->unit }}
                                 @if($material->max_stock !== null)
                                     <small>Sisa kapasitas {{ number_format($material->remainingStockCapacity()) }} {{ $material->unit }}</small>
                                 @endif
@@ -84,7 +84,7 @@
                             <td>
                                 @if($material->max_stock !== null && $material->stock > $material->max_stock)
                                     <span class="status-badge status-low"><i class="fa-solid fa-circle"></i> Melebihi batas</span>
-                                @elseif($material->stock <= $material->minimum_stock)
+                                @elseif($material->minimum_stock > 0 && $material->stock <= $material->minimum_stock)
                                     <span class="status-badge status-low"><i class="fa-solid fa-circle"></i> Menipis</span>
                                 @elseif($material->stock > $material->minimum_stock * 3 && $material->minimum_stock > 0)
                                     <span class="status-badge status-extra"><i class="fa-solid fa-circle"></i> Berlebih</span>
@@ -92,7 +92,10 @@
                                     <span class="status-badge status-safe"><i class="fa-solid fa-circle"></i> Aman</span>
                                 @endif
                             </td>
-                            <td><a href="{{ route('raw-materials.show', $material) }}" class="table-action" aria-label="Lihat {{ $material->name }}"><i class="fa-solid fa-arrow-up-right-from-square"></i></a></td>
+                            <td>
+                                <a href="{{ route('raw-materials.edit', $material) }}" class="table-action mr-2" aria-label="Atur batas stok {{ $material->name }}"><i class="fa-solid fa-sliders"></i></a>
+                                <a href="{{ route('raw-materials.show', $material) }}" class="table-action" aria-label="Lihat {{ $material->name }}"><i class="fa-solid fa-arrow-up-right-from-square"></i></a>
+                            </td>
                         </tr>
                     @empty
                         <tr><td colspan="7" class="empty-state">Belum ada bahan baku. <a href="{{ route('raw-materials.create') }}">Tambah bahan pertama</a>.</td></tr>
@@ -118,8 +121,8 @@
                 <p class="quiet-empty">Belum ada bahan yang perlu dibeli.</p>
             @endforelse
         </div>
-        <a href="{{ route('shopping-list.index') }}" class="button button-primary button-full"><i class="fa-solid fa-calendar-plus"></i> Buat rencana belanja</a>
-        <p class="hint-text">Rencana dapat dibuat untuk tanggal hingga 3 bulan ke depan.</p>
+        <a href="{{ route('shopping-list.index') }}" class="button button-outline button-full">Lihat daftar belanja</a>
+        <p class="hint-text">Rencana yang sudah dibuat tampil di halaman daftar belanja.</p>
     </aside>
 </div>
 
@@ -148,7 +151,7 @@
             @forelse($recentTransactions as $transaction)
                 <div class="activity-item">
                     <span class="activity-icon {{ $transaction->type === 'in' ? 'activity-in' : 'activity-out' }}"><i class="fa-solid {{ $transaction->type === 'in' ? 'fa-arrow-down' : 'fa-arrow-up' }}"></i></span>
-                    <div><strong>{{ $transaction->rawMaterial->name }}</strong><small>{{ $transaction->transaction_date->format('d M Y') }} · {{ $transaction->type === 'in' ? 'Stok masuk' : ($transaction->type === 'out' ? 'Stok keluar' : 'Penyesuaian') }}</small></div>
+                    <div><strong>{{ $transaction->rawMaterial->name }}</strong><small>{{ $transaction->transaction_date->locale('id')->translatedFormat('d F Y') }} · {{ $transaction->type === 'in' ? 'Stok masuk' : ($transaction->type === 'out' ? 'Stok keluar' : 'Penyesuaian') }}</small></div>
                     <span class="{{ $transaction->type === 'in' ? 'text-green' : 'text-amber' }}">{{ $transaction->type === 'in' ? '+' : '−' }}{{ $transaction->quantity }} {{ $transaction->rawMaterial->unit }}</span>
                 </div>
             @empty

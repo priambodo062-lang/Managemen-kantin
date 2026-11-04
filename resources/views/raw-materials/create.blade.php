@@ -49,7 +49,7 @@
             <div class="mb-4">
                 <label for="unit" class="block text-sm font-medium text-gray-700 mb-2">Satuan *</label>
                 <input type="text" name="unit" id="unit" value="{{ old('unit') }}" required
-                       class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-green-500 focus:border-green-500" placeholder="kg, liter, pcs">
+                       class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-green-500 focus:border-green-500" placeholder="Contoh: liter, botol, pak, sachet">
             </div>
 
             <div class="mb-4">
@@ -62,6 +62,13 @@
                 <label for="minimum_stock" class="block text-sm font-medium text-gray-700 mb-2">Stok Minimum *</label>
                 <input type="number" name="minimum_stock" id="minimum_stock" value="{{ old('minimum_stock', 0) }}" required min="0"
                        class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-green-500 focus:border-green-500">
+            </div>
+
+            <div class="mb-4">
+                <label for="max_stock" class="block text-sm font-medium text-gray-700 mb-2">Batas Stok Maksimal</label>
+                <input type="number" name="max_stock" id="max_stock" value="{{ old('max_stock') }}" min="1"
+                       class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-green-500 focus:border-green-500">
+                <p class="text-xs text-gray-500 mt-1">Kosongkan jika tidak ada batas. Satuannya sama dengan satuan bahan.</p>
             </div>
 
             <div class="mb-4 md:col-span-2">

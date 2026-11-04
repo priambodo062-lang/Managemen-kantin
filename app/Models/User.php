@@ -29,4 +29,25 @@ class User extends Authenticatable
             'password' => 'hashed',
         ];
     }
+
+    /**
+     * Resolve the user that records stock activity.
+     *
+     * The application does not require a login, so a default operator is created
+     * when no authenticated user or existing user is available.
+     */
+    public static function resolveOperatorId(): int
+    {
+        if ($operatorId = auth()->id()) {
+            return (int) $operatorId;
+        }
+
+        $operator = self::query()->orderBy('id')->first()
+            ?? self::query()->firstOrCreate(
+                ['email' => 'pengelola@kantinku.local'],
+                ['name' => 'Pengelola Kantin', 'password' => 'password'],
+            );
+
+        return (int) $operator->id;
+    }
 }

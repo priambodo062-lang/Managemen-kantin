@@ -37,7 +37,7 @@
 
         <div class="mb-4">
             <label for="quantity" class="block text-sm font-medium text-gray-700 mb-2">Jumlah *</label>
-            <input type="number" name="quantity" id="quantity" value="{{ old('quantity') }}" required min="1"
+            <input type="number" name="quantity" id="quantity" value="{{ old('quantity') }}" required min="0"
                    class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-green-500 focus:border-green-500">
             <p class="text-xs text-gray-500 mt-1">Untuk penyesuaian, isi jumlah stok yang diinginkan</p>
         </div>
@@ -50,7 +50,7 @@
 
         <div class="mb-4">
             <label for="transaction_date" class="block text-sm font-medium text-gray-700 mb-2">Tanggal Transaksi *</label>
-            <input type="date" name="transaction_date" id="transaction_date" value="{{ old('transaction_date', date('Y-m-d')) }}" required
+            <input type="date" name="transaction_date" id="transaction_date" value="{{ old('transaction_date', today()->toDateString()) }}" required
                    class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-green-500 focus:border-green-500">
         </div>
 

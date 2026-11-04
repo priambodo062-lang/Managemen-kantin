@@ -8,6 +8,8 @@ use App\Models\StockTransaction;
 use App\Models\Supplier;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\File;
+use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
 class RawMaterialController extends Controller
@@ -26,12 +28,15 @@ class RawMaterialController extends Controller
 
         $materials = $query->paginate(10)->withQueryString();
         $totalMaterials = RawMaterial::active()->count();
-        $lowStockMaterials = RawMaterial::active()->whereColumn('stock', '<=', 'minimum_stock')->count();
+        $lowStockMaterials = RawMaterial::active()->where('minimum_stock', '>', 0)
+            ->whereColumn('stock', '<=', 'minimum_stock')
+            ->count();
         $overstockMaterials = RawMaterial::active()->where('minimum_stock', '>', 0)
             ->whereColumn('stock', '>', DB::raw('minimum_stock * 3'))
             ->count();
         $safeMaterials = max(0, $totalMaterials - $lowStockMaterials - $overstockMaterials);
-        $recommendedMaterials = RawMaterial::active()->whereColumn('stock', '<=', 'minimum_stock')
+        $recommendedMaterials = RawMaterial::active()->where('minimum_stock', '>', 0)
+            ->whereColumn('stock', '<=', 'minimum_stock')
             ->orderBy('stock')
             ->take(5)
             ->get();
@@ -72,13 +77,22 @@ class RawMaterialController extends Controller
             'image' => 'nullable|image|mimes:jpeg,png,jpg,gif|max:2048',
             'stock' => 'required|integer|min:0',
             'minimum_stock' => 'required|integer|min:0',
+            'max_stock' => 'nullable|integer|min:1',
             'unit' => 'required|string|max:50',
             'price' => 'required|numeric|min:0',
         ]);
 
+        if (($validated['max_stock'] ?? null) !== null && $validated['stock'] > $validated['max_stock']) {
+            throw ValidationException::withMessages([
+                'stock' => "Stok awal tidak boleh melebihi batas maksimal {$validated['max_stock']} {$validated['unit']}.",
+            ]);
+        }
+
         if ($request->hasFile('image')) {
-            $imageName = time().'_'.$request->file('image')->getClientOriginalName();
-            $request->file('image')->move(public_path('images/raw-materials'), $imageName);
+            $directory = public_path('images/raw-materials');
+            File::ensureDirectoryExists($directory);
+            $imageName = time().'_'.Str::random(8).'_'.$request->file('image')->getClientOriginalName();
+            $request->file('image')->move($directory, $imageName);
             $validated['image'] = 'images/raw-materials/'.$imageName;
         }
 
@@ -89,7 +103,13 @@ class RawMaterialController extends Controller
 
     public function show(RawMaterial $rawMaterial)
     {
-        $rawMaterial->load(['category', 'stockTransactions.user']);
+        $rawMaterial->load([
+            'category',
+            'stockTransactions' => fn ($query) => $query
+                ->with('user')
+                ->latest('transaction_date')
+                ->latest('id'),
+        ]);
 
         return view('raw-materials.show', compact('rawMaterial'));
     }
@@ -113,19 +133,22 @@ class RawMaterialController extends Controller
             'image' => 'nullable|image|mimes:jpeg,png,jpg,gif|max:2048',
             'stock' => 'required|integer|min:0',
             'minimum_stock' => 'required|integer|min:0',
+            'max_stock' => 'nullable|integer|min:1',
             'unit' => 'required|string|max:50',
             'price' => 'required|numeric|min:0',
         ]);
 
-        if ($rawMaterial->max_stock !== null
-            && $validated['stock'] > $rawMaterial->max_stock
-            && $validated['stock'] > $rawMaterial->stock) {
+        $effectiveMaxStock = array_key_exists('max_stock', $validated)
+            ? $validated['max_stock']
+            : $rawMaterial->max_stock;
+
+        if ($effectiveMaxStock !== null && $validated['stock'] > $effectiveMaxStock) {
             throw ValidationException::withMessages([
-                'stock' => "Stok tidak boleh bertambah melewati batas maksimal {$rawMaterial->max_stock} {$rawMaterial->unit}.",
+                'stock' => "Stok tidak boleh melebihi batas maksimal {$effectiveMaxStock} {$validated['unit']}.",
             ]);
         }
 
-        if ($rawMaterial->max_stock !== null && $validated['unit'] !== $rawMaterial->unit) {
+        if ($rawMaterial->max_stock !== null && $effectiveMaxStock !== null && $validated['unit'] !== $rawMaterial->unit) {
             throw ValidationException::withMessages([
                 'unit' => 'Satuan bahan dengan batas stok maksimal tidak dapat diubah.',
             ]);
@@ -135,8 +158,10 @@ class RawMaterialController extends Controller
             if ($rawMaterial->image && file_exists(public_path($rawMaterial->image))) {
                 unlink(public_path($rawMaterial->image));
             }
-            $imageName = time().'_'.$request->file('image')->getClientOriginalName();
-            $request->file('image')->move(public_path('images/raw-materials'), $imageName);
+            $directory = public_path('images/raw-materials');
+            File::ensureDirectoryExists($directory);
+            $imageName = time().'_'.Str::random(8).'_'.$request->file('image')->getClientOriginalName();
+            $request->file('image')->move($directory, $imageName);
             $validated['image'] = 'images/raw-materials/'.$imageName;
         }
 

@@ -5,7 +5,6 @@ namespace App\Http\Controllers;
 use App\Models\Category;
 use App\Models\RawMaterial;
 use App\Models\StockTransaction;
-use Illuminate\Http\Request;
 
 class DashboardController extends Controller
 {
@@ -13,12 +12,16 @@ class DashboardController extends Controller
     {
         $totalCategories = Category::count();
         $totalMaterials = RawMaterial::active()->count();
-        $lowStockMaterials = RawMaterial::active()->whereColumn('stock', '<=', 'minimum_stock')->count();
+        $lowStockMaterials = RawMaterial::active()->where('minimum_stock', '>', 0)
+            ->whereColumn('stock', '<=', 'minimum_stock')
+            ->count();
         $recentTransactions = StockTransaction::with(['rawMaterial', 'user'])
-            ->latest()
+            ->latest('transaction_date')
+            ->latest('id')
             ->take(10)
             ->get();
         $lowStockItems = RawMaterial::active()->with('category')
+            ->where('minimum_stock', '>', 0)
             ->whereColumn('stock', '<=', 'minimum_stock')
             ->get();
 

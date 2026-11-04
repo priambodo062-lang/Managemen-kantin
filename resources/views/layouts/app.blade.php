@@ -46,7 +46,7 @@
             <p>Catat setiap bahan masuk dan keluar agar persediaan selalu terpantau.</p>
             <a href="{{ route('stock-transactions.index') }}">Riwayat stok <i class="fa-solid fa-arrow-right"></i></a>
         </div>
-        <div class="sidebar-footer"><i class="fa-solid fa-gear"></i> Pengaturan</div>
+        <a href="{{ route('settings.index') }}" class="sidebar-footer {{ request()->routeIs('settings.*') ? 'active' : '' }}"><i class="fa-solid fa-gear"></i> Pengaturan</a>
     </aside>
 
     <main class="main-shell">
