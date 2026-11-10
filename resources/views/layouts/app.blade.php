@@ -15,10 +15,14 @@
             <span>Kantin<span class="brand-light">Ku</span></span>
         </a>
 
-        <div class="canteen-switch">
+        <div class="canteen-switch" onclick="this.classList.toggle('open')" role="button" tabindex="0" aria-expanded="false" aria-label="Deskripsi pengelolaan kantin">
             <span class="switch-icon"><i class="fa-solid fa-shop"></i></span>
             <span><strong>Kantin Sejahtera</strong><small>Pengelolaan bahan baku</small></span>
             <i class="fa-solid fa-chevron-down switch-chevron"></i>
+        </div>
+        <div class="canteen-desc" id="canteen-desc">
+            <p><strong>Pengelolaan Bahan Baku Kantin Sejahtera</strong></p>
+            <p>Sistem ini membantu mengelola persediaan bahan baku kantin secara terstruktur: mencatat stok masuk dan keluar, memantau batas stok minimum, merencanakan daftar belanja, mengelola data pemasok, melacak ketahanan pangan (umur stok), serta melihat laporan bulanan pembelian. Setiap transaksi stok langsung memperbarui jumlah persediaan agar ketersediaan bahan selalu terpantau dan operasional kantin berjalan lancar.</p>
         </div>
 
         <p class="nav-caption">KELOLA KANTIN</p>
@@ -55,11 +59,27 @@
             <div class="topbar-right">
                 <span class="today-label"><i class="fa-regular fa-calendar"></i> {{ now()->locale('id')->translatedFormat('l, d F Y') }}</span>
                 <span class="topbar-divider"></span>
-                <span class="notification"><i class="fa-regular fa-bell"></i></span>
-                <span class="avatar">KS</span>
-                <span class="user-label"><strong>Pengelola kantin</strong><small>Kantin Sejahtera</small></span>
+                <span class="notification" id="low-stock-bell" style="cursor:pointer" title="Peringatan stok menipis"><i class="fa-regular fa-bell"></i></span>
+                @if(Auth::check())
+                    <a href="{{ route('profile.edit') }}" class="topbar-profile" style="display:flex;align-items:center;gap:6px;padding:6px 10px;border-radius:6px;background:#f0f7f1;color:var(--green-dark);font-size:10px;font-weight:600">
+                        @if(auth()->user()->avatar)
+                            <img src="{{ asset(auth()->user()->avatar) }}" alt="Avatar" class="w-6 h-6 rounded-full object-cover">
+                        @else
+                            <span class="w-6 h-6 rounded-full bg-gray-200 flex items-center justify-center text-gray-500" style="font-size:9px"><i class="fa-solid fa-user"></i></span>
+                        @endif
+                        <span>{{ auth()->user()->name }}</span>
+                    </a>
+                    <form action="{{ route('logout') }}" method="POST" style="display:inline">
+                        @csrf
+                        <button type="submit" class="topbar-profile" style="color:#bf4039;font-size:10px;font-weight:600;padding:6px 8px;border-radius:4px" title="Keluar"><i class="fa-solid fa-sign-out-alt"></i></button>
+                    </form>
+                @else
+                    <a href="{{ route('login') }}" class="topbar-profile" style="color:#758179;font-size:10px;font-weight:600;padding:6px 10px;border-radius:4px;border:1px solid #e1e8e2"><i class="fa-solid fa-sign-in-alt"></i> Masuk</a>
+                @endif
             </div>
         </header>
+
+        <audio id="low-stock-sound" src="data:audio/wav;base64,UklGRl9vT19XQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YUUAAA==" style="display:none"></audio>
 
         <div class="page-content">
             @if(session('success'))
@@ -71,8 +91,24 @@
                     <ul>@foreach($errors->all() as $error)<li>{{ $error }}</li>@endforeach</ul>
                 </div>
             @endif
+            @if(isset($lowStockCount) && $lowStockCount > 0)
+                <div class="alert-strip"><i class="fa-solid fa-triangle-exclamation"></i><span><strong>{{ $lowStockCount }} bahan stok menipis.</strong> Perlu dibeli segera agar operasional kantin tidak terganggu.</span><a href="{{ route('shopping-list.index') }}">Buka daftar belanja <i class="fa-solid fa-arrow-right"></i></a></div>
+            @endif
             @yield('content')
         </div>
     </main>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function () {
+            var bell = document.getElementById('low-stock-bell');
+            var audio = document.getElementById('low-stock-sound');
+            var hasLowStock = {{ isset($lowStockCount) ? $lowStockCount : 0 }};
+
+            if (hasLowStock > 0 && bell && audio) {
+                bell.classList.add('text-red', 'animate-bell');
+                audio.play().catch(function () {});
+            }
+        });
+    </script>
 </body>
 </html>

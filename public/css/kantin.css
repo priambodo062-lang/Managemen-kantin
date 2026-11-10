@@ -34,7 +34,14 @@ button, input, select { font: inherit; }
 .brand { display: flex; align-items: center; gap: 9px; color: #31433b; font: 700 21px Manrope, sans-serif; letter-spacing: -.8px; padding: 0 6px; }
 .brand-mark { width: 29px; height: 29px; display: grid; place-items: center; color: white; background: var(--green); border-radius: 8px; font-size: 15px; }
 .brand-light { font-weight: 400; }
-.canteen-switch { margin-top: 30px; border: 1px solid #e9eeea; border-radius: 9px; padding: 10px 9px; display: flex; align-items: center; gap: 9px; }
+.canteen-switch { margin-top: 30px; border: 1px solid #e9eeea; border-radius: 9px; padding: 10px 9px; display: flex; align-items: center; gap: 9px; cursor: pointer; }
+.canteen-switch.open { border-color: var(--green); background: #e9f4ec; }
+.canteen-switch .switch-chevron { transition: transform .2s; }
+.canteen-switch.open .switch-chevron { transform: rotate(180deg); }
+.canteen-desc { display: none; padding: 12px 14px; font-size: 9px; color: #61796a; background: #f0f7f1; border-top: 1px solid #e9eeea; line-height: 1.6; }
+.canteen-desc p { margin: 0 0 8px; }
+.canteen-desc p:last-child { margin: 0; }
+.canteen-desc strong { color: #35493d; display: block; margin-bottom: 4px; font-size: 10px; }
 .switch-icon { width: 29px; height: 29px; display: grid; place-items: center; background: #f0f5f1; color: #73847a; border-radius: 7px; font-size: 12px; }
 .canteen-switch strong, .canteen-switch small, .user-label strong, .user-label small { display: block; }
 .canteen-switch strong { font-size: 11px; font-weight: 700; }
@@ -66,6 +73,18 @@ button, input, select { font: inherit; }
 .today-label i { margin-right: 5px; }
 .topbar-divider { height: 23px; width: 1px; background: #e8ede8; }
 .notification { color: #758179; font-size: 14px; }
+.notification.text-red { color: #bf4039; }
+.animate-bell { animation: ring 1.5s infinite ease-in-out; display: inline-block; transform-origin: center; }
+@keyframes ring {
+    0% { transform: rotate(0); }
+    25% { transform: rotate(-15deg); }
+    50% { transform: rotate(15deg); }
+    75% { transform: rotate(-10deg); }
+    100% { transform: rotate(0); }
+}
+.topbar-profile { color: #758179; font-size: 10px; display: flex; align-items: center; gap: 5px; margin-left: 10px; }
+.topbar-profile i { font-size: 12px; }
+.topbar-profile:hover { color: var(--green-dark); }
 .avatar { width: 26px; height: 26px; display: grid; place-items: center; border-radius: 50%; background: #f0eee3; color: #877c61; font-size: 9px; font-weight: 700; }
 .user-label strong { color: #3b4941; font-size: 10px; }
 .user-label small { color: #8b9690; font-size: 9px; margin-top: 2px; }

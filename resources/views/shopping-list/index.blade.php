@@ -46,6 +46,10 @@
                                     </select>
                                     <button class="table-action" type="submit" aria-label="Tandai {{ $plan->rawMaterial->name }} sudah diterima"><i class="fa-solid fa-check"></i></button>
                                 </form>
+                                <form action="{{ route('shopping-list.destroy', $plan) }}" method="POST" style="display:inline" onsubmit="return confirm('Yakin ingin menghapus rencana belanja {{ $plan->rawMaterial->name }}?')">
+                                    @csrf @method('DELETE')
+                                    <button class="table-action" type="submit" aria-label="Hapus rencana {{ $plan->rawMaterial->name }}" style="color:#bf4039"><i class="fa-solid fa-trash"></i></button>
+                                </form>
                             @else
                                 <span class="quiet-empty">—</span>
                             @endif

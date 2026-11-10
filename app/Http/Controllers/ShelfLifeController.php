@@ -114,4 +114,12 @@ class ShelfLifeController extends Controller
             ]);
         }
     }
+
+    public function destroyBatch(StorageBatch $batch)
+    {
+        $materialId = $batch->raw_material_id;
+        $batch->delete();
+
+        return redirect()->route('shelf-life.index')->with('success', 'Kelompok stok berhasil dihapus');
+    }
 }

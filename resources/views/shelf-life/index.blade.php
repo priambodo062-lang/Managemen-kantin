@@ -6,7 +6,9 @@
 @section('content')
 <div class="page-heading">
     <div><h1>Ketahanan bahan baku</h1><p>Pantau umur tiap kelompok stok berdasarkan cara dan tanggal penyimpanan.</p></div>
-    <a href="#catat-umur-stok" class="button button-primary"><i class="fa-solid fa-clock"></i> Catat umur stok</a>
+    <div class="heading-actions">
+        <a href="#catat-umur-stok" class="button button-primary"><i class="fa-solid fa-clock"></i> Catat umur stok</a>
+    </div>
 </div>
 
 <div class="food-safety-alert">
@@ -32,7 +34,7 @@
     </div>
     <div class="table-wrap">
         <table class="data-table">
-            <thead><tr><th>Bahan baku</th><th>Sisa stok</th><th>Penyimpanan</th><th>Mulai disimpan</th><th>Umur stok</th><th>Status</th><th>Pengingat</th></tr></thead>
+            <thead><tr><th>Bahan baku</th><th>Sisa stok</th><th>Penyimpanan</th><th>Mulai disimpan</th><th>Umur stok</th><th>Status</th><th>Pengingat</th><th>Aksi</th></tr></thead>
             <tbody>
                 @php $hasBatches = false; @endphp
                 @foreach($rows as $row)
@@ -61,11 +63,17 @@
                                     <span class="quiet-empty">—</span>
                                 @endif
                             </td>
+                            <td>
+                                <form action="{{ route('shelf-life.batches.destroy', $batch) }}" method="POST" style="display:inline" onsubmit="return confirm('Yakin ingin menghapus kelompok stok {{ $row['material']->name }}?')">
+                                    @csrf @method('DELETE')
+                                    <button class="table-action" type="submit" aria-label="Hapus kelompok stok {{ $row['material']->name }}" style="color:#bf4039"><i class="fa-solid fa-trash"></i></button>
+                                </form>
+                            </td>
                         </tr>
                     @endforeach
                 @endforeach
                 @if(!$hasBatches)
-                    <tr><td colspan="7" class="empty-state">Belum ada umur stok yang tercatat. Stok masuk berikutnya otomatis tercatat saat lokasi penyimpanannya dipilih.</td></tr>
+                    <tr><td colspan="8" class="empty-state">Belum ada umur stok yang tercatat. Stok masuk berikutnya otomatis tercatat saat lokasi penyimpanannya dipilih.</td></tr>
                 @endif
             </tbody>
         </table>

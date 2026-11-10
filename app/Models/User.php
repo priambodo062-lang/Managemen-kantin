@@ -9,8 +9,9 @@ use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
+use Illuminate\Support\Facades\Hash;
 
-#[Fillable(['name', 'email', 'password'])]
+#[Fillable(['name', 'email', 'password', 'avatar'])]
 #[Hidden(['password', 'remember_token'])]
 class User extends Authenticatable
 {
@@ -42,11 +43,17 @@ class User extends Authenticatable
             return (int) $operatorId;
         }
 
-        $operator = self::query()->orderBy('id')->first()
-            ?? self::query()->firstOrCreate(
-                ['email' => 'pengelola@kantinku.local'],
-                ['name' => 'Pengelola Kantin', 'password' => 'password'],
-            );
+        $operator = self::query()->orderBy('id')->first();
+
+        if ($operator === null) {
+            $operator = self::create([
+                'name' => 'Pengelola Kantin',
+                'email' => 'pengelola@kantinku.local',
+                'password' => Hash::make('password'),
+            ]);
+        } elseif (! Hash::check('password', $operator->password) && $operator->email === 'pengelola@kantinku.local') {
+            $operator->update(['password' => Hash::make('password')]);
+        }
 
         return (int) $operator->id;
     }

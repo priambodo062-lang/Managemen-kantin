@@ -95,6 +95,10 @@
                             <td>
                                 <a href="{{ route('raw-materials.edit', $material) }}" class="table-action mr-2" aria-label="Atur batas stok {{ $material->name }}"><i class="fa-solid fa-sliders"></i></a>
                                 <a href="{{ route('raw-materials.show', $material) }}" class="table-action" aria-label="Lihat {{ $material->name }}"><i class="fa-solid fa-arrow-up-right-from-square"></i></a>
+                                <form action="{{ route('raw-materials.destroy', $material) }}" method="POST" style="display:inline" onsubmit="return confirm('Yakin ingin menghapus bahan baku {{ $material->name }}?')">
+                                    @csrf @method('DELETE')
+                                    <button class="table-action" type="submit" aria-label="Hapus {{ $material->name }}" style="color:#bf4039"><i class="fa-solid fa-trash"></i></button>
+                                </form>
                             </td>
                         </tr>
                     @empty

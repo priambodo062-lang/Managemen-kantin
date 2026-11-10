@@ -182,4 +182,11 @@ class StockTransactionController extends Controller
     {
         return redirect()->route('stock-transactions.index')->with('success', 'Transaksi tidak dapat dihapus untuk menjaga integritas stok');
     }
+
+    public function destroyTransaction(StockTransaction $transaction)
+    {
+        $transaction->delete();
+
+        return redirect()->route('monthly-report')->with('success', 'Transaksi stok berhasil dihapus');
+    }
 }

@@ -128,6 +128,18 @@ class OperationsController extends Controller
         }
     }
 
+    public function destroyShoppingPlan(ShoppingPlan $shoppingPlan)
+    {
+        if ($shoppingPlan->status === 'received') {
+            return redirect()->route('shopping-list.index')
+                ->withErrors(['shopping_plan' => 'Rencana belanja yang sudah diterima tidak dapat dihapus.']);
+        }
+
+        $shoppingPlan->delete();
+
+        return redirect()->route('shopping-list.index')->with('success', 'Rencana belanja berhasil dihapus');
+    }
+
     public function monthlyReport(Request $request)
     {
         $validated = $request->validate([
