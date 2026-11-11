@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Category;
 use App\Models\RawMaterial;
+use App\Models\ShelfLifeGuide;
 use App\Models\StockTransaction;
 use App\Models\Supplier;
 use Illuminate\Http\Request;
@@ -45,6 +46,9 @@ class RawMaterialController extends Controller
             ->latest('id')
             ->take(5)
             ->get();
+        $shelfLifeGuides = ShelfLifeGuide::whereHas('rawMaterial', fn ($query) => $query->active())
+            ->get()
+            ->keyBy('raw_material_id');
 
         return view('raw-materials.index', compact(
             'materials',
@@ -54,7 +58,8 @@ class RawMaterialController extends Controller
             'safeMaterials',
             'overstockMaterials',
             'recommendedMaterials',
-            'recentTransactions'
+            'recentTransactions',
+            'shelfLifeGuides'
         ));
     }
 

@@ -7,46 +7,104 @@
 <div class="page-heading">
     <div>
         <h1>Persediaan bahan baku</h1>
-        <p>Pantau stok hari ini dan siapkan kebutuhan untuk operasional kantin.</p>
+        <p>Pantau stok harian dan catat perubahan persediaan operasional kantin.</p>
     </div>
     <div class="heading-actions">
         <a href="{{ route('raw-materials.create') }}" class="button button-outline"><i class="fa-solid fa-plus"></i> Tambah bahan</a>
-        <a href="{{ route('stock-transactions.create') }}" class="button button-primary"><i class="fa-solid fa-arrow-right-arrow-left"></i> Catat stok</a>
+        <a href="{{ route('stock-transactions.index') }}" class="button button-primary"><i class="fa-solid fa-arrow-right-arrow-left"></i> Riwayat stok</a>
     </div>
 </div>
 
-<section class="stat-grid" aria-label="Status persediaan">
-    <article class="stat-card">
+@if($lowStockMaterials > 0)
+    <div class="pro-alert pro-alert-amber">
+        <i class="fa-solid fa-triangle-exclamation"></i>
+        <strong>{{ $lowStockMaterials }} bahan perlu perhatian.</strong> Cek jumlah stok sebelum membeli bahan berikutnya.
+        <a href="{{ route('shopping-list.index') }}" style="margin-left:auto; color:#713f12; font-weight:700;">Buka daftar belanja <i class="fa-solid fa-arrow-right"></i></a>
+    </div>
+@endif
+
+<section class="stat-grid pro-stat-grid" aria-label="Status persediaan">
+    <article class="stat-card pro-stat-card">
         <div class="stat-label">Total bahan baku <span class="stat-icon icon-neutral"><i class="fa-solid fa-box-open"></i></span></div>
         <div class="stat-value">{{ $totalMaterials }} <small>jenis bahan</small></div>
         <p>Tercatat di persediaan</p>
     </article>
-    <article class="stat-card">
+    <article class="stat-card pro-stat-card">
         <div class="stat-label">Stok aman <span class="stat-icon icon-green"><i class="fa-solid fa-circle-check"></i></span></div>
         <div class="stat-value">{{ $safeMaterials }} <small>bahan</small></div>
         <p>Siap untuk operasional</p>
     </article>
-    <article class="stat-card">
+    <article class="stat-card pro-stat-card">
         <div class="stat-label">Stok menipis <span class="stat-icon icon-amber"><i class="fa-solid fa-triangle-exclamation"></i></span></div>
         <div class="stat-value text-amber">{{ $lowStockMaterials }} <small>bahan</small></div>
         <p>Perlu dicek sebelum belanja</p>
     </article>
-    <article class="stat-card">
+    <article class="stat-card pro-stat-card">
         <div class="stat-label">Stok berlebih <span class="stat-icon icon-blue"><i class="fa-solid fa-layer-group"></i></span></div>
         <div class="stat-value">{{ $overstockMaterials }} <small>bahan</small></div>
         <p>Stok lebih dari 3× minimum</p>
     </article>
 </section>
 
-@if($lowStockMaterials > 0)
-    <div class="alert-strip"><i class="fa-solid fa-triangle-exclamation"></i><span><strong>{{ $lowStockMaterials }} bahan perlu perhatian.</strong> Cek jumlah stok sebelum membeli bahan berikutnya.</span><a href="{{ route('shopping-list.index') }}">Buka daftar belanja <i class="fa-solid fa-arrow-right"></i></a></div>
-@endif
 
 <div class="inventory-layout">
     <section class="panel inventory-panel">
         <div class="panel-heading">
             <div><h2>Daftar bahan baku <span class="count-pill">{{ $materials->total() }} bahan</span></h2><p>Perbarui stok bahan dan ambang minimum persediaan.</p></div>
             <span class="updated-label"><i class="fa-regular fa-clock"></i> Diperbarui hari ini</span>
+        </div>
+        <div class="panel-input-card">
+            <div class="panel-input-header">
+                <div>
+                    <h2><i class="fa-solid fa-arrow-down"></i> Catat Stok Masuk / Keluar</h2>
+                    <p>Tambah atau kurangi stok bahan baku yang baru diterima.</p>
+                </div>
+                <span class="panel-input-badge"><i class="fa-solid fa-plus-circle"></i> Stok Masuk</span>
+            </div>
+            <div class="panel-input-body">
+                <form action="{{ route('stock-transactions.store') }}" method="POST" class="panel-input-grid">
+                    @csrf
+                    <div class="panel-input-row">
+                        <label><i class="fa-solid fa-box"></i> Bahan baku</label>
+                        <select name="raw_material_id" id="quick-material" required>
+                            <option value="">Pilih bahan</option>
+                            @foreach($materials as $material)
+                                <option value="{{ $material->id }}">{{ $material->name }} ({{ $material->stock }} {{ $material->unit }})</option>
+                            @endforeach
+                        </select>
+                    </div>
+                    <div class="panel-input-row">
+                        <label><i class="fa-solid fa-hashtag"></i> Jenis transaksi</label>
+                        <select name="type" id="quick-type" required>
+                            <option value="in">Stok Masuk</option>
+                            <option value="out">Stok Keluar</option>
+                        </select>
+                    </div>
+                    <div class="panel-input-row">
+                        <label><i class="fa-solid fa-scale-balanced"></i> Jumlah</label>
+                        <input type="number" name="quantity" id="quick-quantity" min="1" required placeholder="0">
+                    </div>
+                    <div class="panel-input-row">
+                        <label><i class="fa-solid fa-calendar-days"></i> Tanggal</label>
+                        <input type="date" name="transaction_date" id="quick-date" value="{{ today()->toDateString() }}" required>
+                    </div>
+                    <div class="panel-input-row">
+                        <label><i class="fa-solid fa-warehouse"></i> Lokasi penyimpanan</label>
+                        <select name="storage_location" id="quick-storage">
+                            <option value="">Pilih lokasi</option>
+                            <option value="room">Suhu ruang</option>
+                            <option value="chiller">Kulkas / chiller</option>
+                            <option value="freezer">Freezer / cooler box</option>
+                        </select>
+                        <span class="panel-hint">Wajib untuk bahan yang dilacak umurnya.</span>
+                    </div>
+                    <input type="hidden" name="stored_at" value="{{ now()->format('Y-m-d\TH:i') }}">
+                    <input type="hidden" name="price" value="">
+                    <div class="panel-submit">
+                        <button type="submit" class="btn-pro btn-pro-emerald"><i class="fa-solid fa-check"></i> Simpan Catatan Stok</button>
+                    </div>
+                </form>
+            </div>
         </div>
         <div class="filter-row">
             <form method="GET" action="{{ route('dashboard') }}" class="search-form">
@@ -57,7 +115,7 @@
             <a class="button button-small button-outline" href="{{ route('categories.index') }}"><i class="fa-solid fa-filter"></i> Kategori</a>
         </div>
         <div class="table-wrap">
-            <table class="data-table">
+            <table class="data-table pro-table">
                 <thead><tr><th>Bahan baku</th><th>Kategori</th><th>Stok saat ini</th><th>Stok minimum</th><th>Batas maksimal</th><th>Status</th><th>Aksi</th></tr></thead>
                 <tbody>
                     @forelse($materials as $material)
@@ -130,38 +188,28 @@
     </aside>
 </div>
 
-<div class="inventory-layout lower-layout">
-    <section class="panel stock-entry-panel">
-        <div class="panel-heading">
-            <div><h2>Catat stok masuk / keluar</h2><p>Setiap pencatatan langsung memperbarui jumlah persediaan.</p></div>
-            <a href="{{ route('stock-transactions.index') }}" class="text-link">Riwayat transaksi <i class="fa-solid fa-arrow-right"></i></a>
-        </div>
-        <form action="{{ route('stock-transactions.store') }}" method="POST" class="stock-entry-form">
-            @csrf
-            <div class="form-field"><label for="quick-material">Bahan baku</label><select name="raw_material_id" id="quick-material" required><option value="">Pilih bahan</option>@foreach($materials as $material)<option value="{{ $material->id }}">{{ $material->name }} ({{ $material->stock }} {{ $material->unit }}@if($material->max_stock !== null), batas {{ $material->max_stock }} {{ $material->unit }}@endif)</option>@endforeach</select></div>
-            <div class="form-field"><label for="quick-type">Jenis transaksi</label><select name="type" id="quick-type" required><option value="in">Stok masuk</option><option value="out">Stok keluar</option></select></div>
-            <div class="form-field"><label for="quick-quantity">Jumlah</label><input type="number" name="quantity" id="quick-quantity" min="1" required placeholder="0"><small class="form-hint">Batas stok bahan tertentu tetap divalidasi saat disimpan.</small></div>
-            <div class="form-field"><label for="quick-date">Tanggal</label><input type="date" name="transaction_date" id="quick-date" value="{{ today()->toDateString() }}" required></div>
-            <div class="form-field"><label for="quick-storage">Penyimpanan stok masuk</label><select name="storage_location" id="quick-storage"><option value="">Pilih lokasi</option><option value="room">Suhu ruang</option><option value="chiller">Kulkas / chiller</option><option value="freezer">Freezer / cooler box</option></select><small class="form-hint">Wajib untuk bahan yang dilacak.</small></div>
-            <input type="hidden" name="stored_at" value="{{ now()->format('Y-m-d\TH:i') }}">
-            <input type="hidden" name="price" value="">
-            <button type="submit" class="button button-primary"><i class="fa-solid fa-check"></i> Simpan catatan</button>
-        </form>
-    </section>
-
-    <section class="panel activity-panel">
-        <div class="panel-heading"><div><h2>Aktivitas stok terbaru</h2><p>Perubahan persediaan terakhir.</p></div></div>
-        <div class="activity-list">
-            @forelse($recentTransactions as $transaction)
-                <div class="activity-item">
-                    <span class="activity-icon {{ $transaction->type === 'in' ? 'activity-in' : 'activity-out' }}"><i class="fa-solid {{ $transaction->type === 'in' ? 'fa-arrow-down' : 'fa-arrow-up' }}"></i></span>
-                    <div><strong>{{ $transaction->rawMaterial->name }}</strong><small>{{ $transaction->transaction_date->locale('id')->translatedFormat('d F Y') }} · {{ $transaction->type === 'in' ? 'Stok masuk' : ($transaction->type === 'out' ? 'Stok keluar' : 'Penyesuaian') }}</small></div>
-                    <span class="{{ $transaction->type === 'in' ? 'text-green' : 'text-amber' }}">{{ $transaction->type === 'in' ? '+' : '−' }}{{ $transaction->quantity }} {{ $transaction->rawMaterial->unit }}</span>
-                </div>
-            @empty
-                <p class="quiet-empty">Belum ada transaksi stok.</p>
-            @endforelse
-        </div>
-    </section>
-</div>
+<section class="panel activity-panel">
+    <div class="panel-heading"><div><h2>Aktivitas stok terbaru</h2><p>Perubahan persediaan terakhir.</p></div></div>
+    <div class="activity-list">
+        @forelse($recentTransactions as $transaction)
+            <div class="activity-item">
+                <span class="activity-icon {{ $transaction->type === 'in' ? 'activity-in' : 'activity-out' }}"><i class="fa-solid {{ $transaction->type === 'in' ? 'fa-arrow-down' : 'fa-arrow-up' }}"></i></span>
+                <div><strong>{{ $transaction->rawMaterial->name }}</strong><small>{{ $transaction->transaction_date->locale('id')->translatedFormat('d F Y') }} · {{ $transaction->type === 'in' ? 'Stok masuk' : ($transaction->type === 'out' ? 'Stok keluar' : 'Penyesuaian') }}</small></div>
+                <span class="{{ $transaction->type === 'in' ? 'text-green' : 'text-amber' }}">{{ $transaction->type === 'in' ? '+' : '−' }}{{ $transaction->quantity }} {{ $transaction->rawMaterial->unit }}</span>
+            </div>
+        @empty
+            <p class="quiet-empty">Belum ada transaksi stok.</p>
+        @endforelse
+    </div>
+</section>
 @endsection
+
+<style>
+.panel-input-card { width: 100%; margin: 14px 16px 0; }
+@media (max-width: 900px) {
+    .panel-input-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 600px) {
+    .panel-input-grid { grid-template-columns: 1fr; }
+}
+</style>
